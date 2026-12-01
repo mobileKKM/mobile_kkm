@@ -163,7 +163,7 @@ Knowing the stack explains several of its habits.
 | Assign (*powiąż*) | Binding a ticket to this device so that it can show the control code. At most two devices per ticket. |
 | Ticket control | *Kontrola biletów*: the screen with the AZTEC code an inspector scans. |
 | Network / metropolitan ticket | *Sieciowy* (all lines) / *Metropolitalny*: the ticket "type", chosen first when buying. |
-| 5+1 | A subscription: six monthly tickets, the sixth free, paid monthly by card. |
+| 5+1 | A subscription: six monthly tickets, paid monthly by card, the sixth cheaper when there was no gap. |
 | tPay | The payment provider. The app only ever opens its pages. |
 
 ## Where each flow stands in mobileKKM

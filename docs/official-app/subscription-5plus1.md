@@ -3,8 +3,10 @@
 Source: `SubscriptionStatus51Screen` (module 1845), `BuyTicket51Screen` (1842), `Payment51` (1843),
 the 5+1 strings (1844).
 
-5+1 is a six-month cycle of monthly tickets, paid one month at a time from a saved payment card, the
-sixth month free. It is offered on Home to users with an attached mKKM card who have the resident's
+5+1 is a six-month cycle of monthly tickets, paid one month at a time from a saved payment card,
+nothing up front. Months one to five cost 99,00 zł (reduced 49,50 zł), the sixth only 20,00 zł
+(reduced 10,00 zł), and only when there was no gap between the tickets. The prices come from the
+server (`subscriptions/tickets/buying-ticket-details`). It is offered on Home to users with an attached mKKM card who have the resident's
 privilege or already have a subscription (see [home-and-status.md](./home-and-status.md)).
 
 Both screens use the full blue page with the title "BILET 5+1".
