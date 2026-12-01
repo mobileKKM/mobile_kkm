@@ -45,14 +45,131 @@ class LogoPlate extends ConsumerWidget {
   }
 }
 
-ShapeBorder _tileShape(ColorScheme scheme, {required bool selected, double radius = 20}) => RoundedRectangleBorder(
+ShapeBorder _tileShape(ColorScheme scheme, {required bool selected, required double radius}) => RoundedRectangleBorder(
   borderRadius: BorderRadius.circular(radius),
   side: selected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
 );
 
-/// A payment method in the 2-column grid.
-class MethodTile extends StatelessWidget {
-  const MethodTile({
+/// The payment methods as one grouped list (29c): rows 2 apart, the page
+/// surface showing through the gaps.
+class MethodList extends StatelessWidget {
+  const MethodList({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, child) in children.indexed) ...[
+          if (index > 0) const SizedBox(height: 2),
+          _MethodListPosition(first: index == 0, last: index == children.length - 1, child: child),
+        ],
+      ],
+    );
+  }
+}
+
+/// Where a row sits in its [MethodList]: the group's outer corners are
+/// rounded fully, the inner ones slightly. Each row draws its own corners,
+/// so a selected row's border follows them instead of being clipped.
+class _MethodListPosition extends InheritedWidget {
+  const _MethodListPosition({required this.first, required this.last, required super.child});
+
+  final bool first;
+  final bool last;
+
+  static BorderRadius radiusOf(BuildContext context) {
+    final position = context.dependOnInheritedWidgetOfExactType<_MethodListPosition>();
+    const outer = Radius.circular(20);
+    const inner = Radius.circular(6);
+    final top = position?.first ?? true ? outer : inner;
+    final bottom = position?.last ?? true ? outer : inner;
+    return BorderRadius.vertical(top: top, bottom: bottom);
+  }
+
+  @override
+  bool updateShouldNotify(_MethodListPosition oldWidget) => first != oldWidget.first || last != oldWidget.last;
+}
+
+/// One row of the [MethodList]: leading plate, text, trailing items and,
+/// when selected and [tick], the tick at the end.
+class _MethodRow extends StatelessWidget {
+  const _MethodRow({
+    required this.selected,
+    required this.onTap,
+    required this.leading,
+    required this.text,
+    this.trailing = const [],
+    this.endPadding = 8,
+    this.tick = true,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget leading;
+  final List<Widget> text;
+  final List<Widget> trailing;
+  final double endPadding;
+
+  /// Off for the bank row, whose "Change" says it is chosen.
+  final bool tick;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.secondaryContainer : scheme.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: _MethodListPosition.radiusOf(context),
+        side: selected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(start: 12, end: endPadding, top: 10, bottom: 10),
+            child: Row(
+              children: [
+                leading,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: text),
+                ),
+                ...trailing,
+                if (selected && tick)
+                  ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 4),
+                      child: Icon(Symbols.check_circle_rounded, fill: 1, size: 22, color: scheme.primary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+TextStyle? _nameStyle(ThemeData theme) =>
+    theme.textTheme.bodyMedium?.copyWith(height: 18 / 14, fontWeight: FontWeight.w600);
+
+Widget _lastUsedLabel(BuildContext context) {
+  final theme = Theme.of(context);
+  return Text(
+    AppLocalizations.of(context).payLastUsed,
+    style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
+  );
+}
+
+/// A quick payment method (BLIK, the wallet, card) in the [MethodList].
+class PaymentMethodRow extends StatelessWidget {
+  const PaymentMethodRow({
     super.key,
     required this.bank,
     required this.selected,
@@ -67,105 +184,26 @@ class MethodTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Semantics(
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: selected ? scheme.secondaryContainer : scheme.surfaceContainer,
-        shape: _tileShape(scheme, selected: selected),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          // Stretched to a taller neighbour, the tile keeps its content in
-          // the middle.
-          child: Stack(
-            alignment: AlignmentDirectional.centerStart,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 64),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(child: LogoPlate(bank: bank)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                bank.name ?? '',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  height: 18 / 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (lastUsed)
-                                Text(
-                                  l10n.payLastUsed,
-                                  style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (selected)
-                PositionedDirectional(
-                  top: 8,
-                  end: 8,
-                  child: Icon(Symbols.check_circle_rounded, fill: 1, size: 20, color: scheme.primary),
-                ),
-            ],
-          ),
-        ),
+      child: _MethodRow(
+        selected: selected,
+        onTap: onTap,
+        leading: ExcludeSemantics(child: LogoPlate(bank: bank)),
+        text: [
+          Text(bank.name ?? '', style: _nameStyle(Theme.of(context))),
+          if (lastUsed) _lastUsedLabel(context),
+        ],
       ),
     );
   }
 }
 
-/// The method tiles, two per row.
-class MethodGrid extends StatelessWidget {
-  const MethodGrid({super.key, required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var start = 0; start < children.length; start += 2) {
-      if (rows.isNotEmpty) {
-        rows.add(const SizedBox(height: 8));
-      }
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: children[start]),
-              const SizedBox(width: 8),
-              Expanded(child: start + 1 < children.length ? children[start + 1] : const SizedBox.shrink()),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
-  }
-}
-
-/// Bank transfer: opens the bank sheet; shows the bank once one is chosen.
-class BankRow extends StatelessWidget {
-  const BankRow({super.key, required this.bank, required this.lastUsed, required this.onTap});
+/// Bank transfer, last in the [MethodList]: opens the bank sheet; shows the
+/// bank once one is chosen.
+class BankTransferRow extends StatelessWidget {
+  const BankTransferRow({super.key, required this.bank, required this.lastUsed, required this.onTap});
 
   /// The chosen bank, if the choice is a bank.
   final Bank? bank;
@@ -183,62 +221,34 @@ class BankRow extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      child: Material(
-        color: selected ? scheme.secondaryContainer : scheme.surfaceContainer,
-        shape: _tileShape(scheme, selected: selected),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(start: 12, end: selected ? 8 : 4, top: 10, bottom: 10),
-              child: Row(
-                children: [
-                  if (bank != null)
-                    ExcludeSemantics(child: LogoPlate(bank: bank))
-                  else
-                    Container(
-                      width: 56,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(8)),
-                      child: Icon(Symbols.account_balance_rounded, size: 22, color: scheme.primary),
-                    ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          bank?.name ?? l10n.payTransfer,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontSize: 15,
-                            height: 20 / 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(bank == null ? l10n.payChooseBank : l10n.payTransfer, style: small),
-                        if (lastUsed) ...[
-                          const SizedBox(height: 2),
-                          Text(l10n.payLastUsed, style: theme.textTheme.labelMedium?.copyWith(color: scheme.primary)),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (bank == null)
-                    Icon(Symbols.chevron_right_rounded, size: 24, color: scheme.onSurfaceVariant)
-                  else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(l10n.payChange, style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary)),
-                    ),
-                ],
+      child: _MethodRow(
+        selected: selected,
+        onTap: onTap,
+        endPadding: selected ? 8 : 4,
+        tick: false,
+        leading: bank != null
+            ? ExcludeSemantics(child: LogoPlate(bank: bank))
+            : Container(
+                width: 56,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(8)),
+                child: Icon(Symbols.account_balance_rounded, size: 22, color: scheme.primary),
               ),
+        text: [
+          Text(bank?.name ?? l10n.payTransfer, style: _nameStyle(theme)),
+          Text(bank == null ? l10n.payChooseBank : l10n.payTransfer, style: small),
+          if (lastUsed) _lastUsedLabel(context),
+        ],
+        trailing: [
+          if (bank == null)
+            SizedBox(width: 40, child: Icon(Symbols.chevron_right_rounded, size: 24, color: scheme.onSurfaceVariant))
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(l10n.payChange, style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary)),
             ),
-          ),
-        ),
+        ],
       ),
     );
   }

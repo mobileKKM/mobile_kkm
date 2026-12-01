@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_kkm/core/router/routes.dart';
+import 'package:mobile_kkm/core/widgets/skeleton_box.dart';
 import 'package:mobile_kkm/features/purchase/models/sales_rules.dart';
 import 'package:mobile_kkm/features/purchase/screens/payment_screen.dart';
 import 'package:mobile_kkm/features/purchase/services/checkout_controller.dart';
+import 'package:mobile_kkm/features/purchase/widgets/payment_widgets.dart';
 
 import '../../../support/fake_adapter.dart';
 import '../../../support/harness.dart';
@@ -180,10 +182,42 @@ void main() {
     expect(find.text('mBank'), findsOneWidget);
     expect(find.text('Change'), findsOneWidget);
     expect(find.text('Last used'), findsOneWidget);
-    // No tile is chosen.
+    // No tick: the bank row says it is chosen with Change.
     expect(find.byIcon(Symbols.check_circle_rounded), findsNothing);
     await _tapPay(tester);
     expect(_body(adapter, '/tickets/buy')['tPayPaymentGroupId'], '160');
+  });
+
+  testWidgets('Visa Mobile used last (tPay dropped it): nothing chosen, Pay off', (tester) async {
+    await _open(tester, _adapter(), lastMethod: '171');
+    expect(find.text('Visa Mobile'), findsNothing);
+    expect(find.byIcon(Symbols.check_circle_rounded), findsNothing);
+    expect(find.text('Last used'), findsNothing);
+    expect(tester.widget<FilledButton>(_payButton).onPressed, isNull);
+  });
+
+  testWidgets('while the methods load: four skeleton rows', (tester) async {
+    final adapter = _adapter();
+    final release = adapter.hold('GET', '/payments/banks');
+    final app = await pumpApp(
+      tester,
+      adapter,
+      session: signedInSession,
+      linkSettings: FakeLinkSettings(enabled: true),
+      tall: true,
+    );
+    unawaited(app.router.push(Routes.buyPay, extra: _entry()));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(SkeletonBox), findsNWidgets(4));
+    expect(find.byType(MethodList), findsNothing);
+
+    release();
+    await tester.pumpAndSettle();
+    expect(find.byType(SkeletonBox), findsNothing);
+    expect(find.byType(PaymentMethodRow), findsNWidgets(3));
+    expect(find.byType(BankTransferRow), findsOneWidget);
   });
 
   testWidgets('a bank from the sheet', (tester) async {

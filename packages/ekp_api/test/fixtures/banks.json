@@ -143,14 +143,6 @@
       "img": "https://secure.tpay.com/_/g/170.png",
       "main_bank_id": "75",
       "available_via_webview": true
-    },
-    {
-      "id": "171",
-      "name": "Visa Mobile",
-      "banks": "79",
-      "img": "https://secure.tpay.com/_/g/171.png",
-      "main_bank_id": "79",
-      "available_via_webview": true
     }
   ]
 }

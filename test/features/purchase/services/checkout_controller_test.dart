@@ -51,7 +51,7 @@ void main() {
     await _checkout(tester, app);
 
     final state = _state(app);
-    expect(state.methods.value?.tiles.map((b) => b.id), ['150', '166', '103', '171']);
+    expect(state.methods.value?.tiles.map((b) => b.id), ['150', '166', '103']);
     expect(state.selected, isNull);
     expect(state.lastUsed, isNull);
   });
@@ -79,6 +79,19 @@ void main() {
     await _checkout(tester, app);
 
     expect(_state(app).selected, isNull);
+  });
+
+  testWidgets('Visa Mobile used last (tPay dropped it): nothing is chosen', (tester) async {
+    final app = await pumpApp(
+      tester,
+      _adapter(),
+      session: signedInSession,
+      lastPaymentMethod: InMemoryLastPaymentMethodStore('171'),
+    );
+    await _checkout(tester, app);
+
+    expect(_state(app).selected, isNull);
+    expect(_state(app).lastUsed, isNull);
   });
 
   testWidgets('buy once, then pay; the method is remembered', (tester) async {

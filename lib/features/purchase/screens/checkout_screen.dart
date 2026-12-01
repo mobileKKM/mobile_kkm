@@ -127,28 +127,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         children: [
           SectionHeading(l10n.payMethod),
           switch (methods) {
-            AsyncData(:final value) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            AsyncData(:final value) => MethodList(
               children: [
-                MethodGrid(
-                  children: [
-                    for (final bank in value.tiles)
-                      MethodTile(
-                        bank: bank,
-                        selected: bank.id == state.selected,
-                        lastUsed: bank.id == state.lastUsed,
-                        onTap: () => _controller.select(bank.id!),
-                      ),
-                  ],
-                ),
-                if (value.banks.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  BankRow(
+                for (final bank in value.tiles)
+                  PaymentMethodRow(
+                    bank: bank,
+                    selected: bank.id == state.selected,
+                    lastUsed: bank.id == state.lastUsed,
+                    onTap: () => _controller.select(bank.id!),
+                  ),
+                if (value.banks.isNotEmpty)
+                  BankTransferRow(
                     bank: value.isBank(state.selected) ? value.byId(state.selected) : null,
                     lastUsed: value.isBank(state.lastUsed) && state.lastUsed == state.selected,
                     onTap: () => unawaited(_chooseBank(value, state.selected)),
                   ),
-                ],
               ],
             ),
             AsyncError() => EmptyStateCard(
@@ -162,26 +155,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
             _ => SkeletonPulse(
               label: l10n.payMethod,
-              child: const Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: SkeletonBox(height: 64, radius: 20)),
-                      SizedBox(width: 8),
-                      Expanded(child: SkeletonBox(height: 64, radius: 20)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < 4; i++) ...[
+                      if (i > 0) const SizedBox(height: 2),
+                      const SkeletonBox(height: 60, radius: 6),
                     ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(child: SkeletonBox(height: 64, radius: 20)),
-                      SizedBox(width: 8),
-                      Expanded(child: SkeletonBox(height: 64, radius: 20)),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  SkeletonBox(height: 64, radius: 20),
-                ],
+                  ],
+                ),
               ),
             ),
           },

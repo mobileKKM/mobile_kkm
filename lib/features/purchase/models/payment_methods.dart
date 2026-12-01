@@ -24,7 +24,6 @@ class PaymentMethods {
 
   static const blik = '150';
   static const card = '103';
-  static const visaMobile = '171';
 
   /// Android only.
   static const googlePay = '166';
@@ -34,7 +33,7 @@ class PaymentMethods {
 
   /// The groups shown as tiles, in the design's order (the wallet second);
   /// every other group is a bank.
-  static const tileOrder = [blik, googlePay, applePay, card, visaMobile];
+  static const tileOrder = [blik, googlePay, applePay, card];
 
   final List<Bank> tiles;
   final List<Bank> banks;
