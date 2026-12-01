@@ -1,0 +1,7 @@
+- Payment methods are now one list; Visa Mobile is gone, as tPay no longer offers it
+- Street suggestions stay in view, with streets starting with your query first
+- Fixed 5+1 tickets showing a type code as their line
+- The Karta Krakowska icon from the old app is back
+- 5+1: buying and managing the subscription in the app is in the works
+
+This is a beta; please report problems on GitHub.

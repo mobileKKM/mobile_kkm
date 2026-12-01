@@ -1,0 +1,7 @@
+- Metody płatności są teraz jedną listą; Visa Mobile zniknęła, bo tPay już jej nie oferuje
+- Podpowiedzi ulic są widoczne, a ulice zaczynające się od wpisanego tekstu są pierwsze
+- Naprawiono wyświetlanie kodu typu jako linii na biletach 5+1
+- Wróciła ikona Karty Krakowskiej ze starej aplikacji
+- 5+1: zakup i obsługa subskrypcji w aplikacji są w przygotowaniu
+
+To wersja beta; problemy zgłaszaj na GitHubie.
