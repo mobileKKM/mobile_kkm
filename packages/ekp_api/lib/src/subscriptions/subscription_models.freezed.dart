@@ -21,7 +21,11 @@ mixin _$SubscriptionTicket {
 /// same ticket in `mkkm/tickets/list`; [transactionCode] is shared.
  String? get ticketGuid;/// The id used by `GET /tickets/{id}`; present from the purchase on.
  String? get transactionCode; int? get customerCode;/// Key of `dictionary/city-card-types` (8 = mKKM).
- int? get cityCardCode; int? get status; int? get paymentStatus; int? get paymentType;/// Ticket kind code (`ticketKindCode` elsewhere).
+ int? get cityCardCode; int? get status; int? get paymentStatus;/// How the ticket was paid: 1 for the first ticket of a cycle, paid
+/// through tPay; 2 for a later month the server charged to the saved
+/// card on its own. The history's `paymentDescription` does not tell
+/// the two apart ("cykliczne obciążanie karty płatniczej" for both).
+ int? get paymentType;/// Ticket kind code (`ticketKindCode` elsewhere).
  int? get kind; int? get type; int? get monthsPeriod; int? get daysPeriod; double? get price; String? get commodityName; bool? get isPromotionTicket;/// UTC, with seven fraction digits on the wire.
  DateTime? get createdDate; DateTime? get startDate; DateTime? get endDate; DateTime? get cancelingDate; List<SubscriptionTicketLine> get lines; bool? get canReturn;/// The ticket can be deleted ([SubscriptionsApi.removeTicket]).
  bool? get canRemove;/// The ticket can be paid ([SubscriptionsApi.payTicket]). Stays true
@@ -260,6 +264,10 @@ class _SubscriptionTicket implements SubscriptionTicket {
 @override final  int? cityCardCode;
 @override final  int? status;
 @override final  int? paymentStatus;
+/// How the ticket was paid: 1 for the first ticket of a cycle, paid
+/// through tPay; 2 for a later month the server charged to the saved
+/// card on its own. The history's `paymentDescription` does not tell
+/// the two apart ("cykliczne obciążanie karty płatniczej" for both).
 @override final  int? paymentType;
 /// Ticket kind code (`ticketKindCode` elsewhere).
 @override final  int? kind;
@@ -651,7 +659,11 @@ as bool?,
 /// @nodoc
 mixin _$SubscriptionDetails {
 
- bool? get isSubscriptionSignedIn; int? get counter;/// The saved payment card. Set right after sign-in when the server
+ bool? get isSubscriptionSignedIn;/// Tickets of the current cycle that are paid: 0 after sign-in, 1 once
+/// the first payment is booked, 2 once the second month is charged,
+/// even before that ticket starts. Presumably what the server uses for
+/// the cheaper sixth month; the official client does not read it.
+ int? get counter;/// The saved payment card. Set right after sign-in when the server
 /// already knows a card for the customer (`newCard` then stays false in
 /// [SubscriptionAvailableActions]); changes once a card change is booked.
  String? get maskedCardNumber;/// Local time WITHOUT a UTC offset on the wire
@@ -904,6 +916,10 @@ class _SubscriptionDetails implements SubscriptionDetails {
   factory _SubscriptionDetails.fromJson(Map<String, dynamic> json) => _$SubscriptionDetailsFromJson(json);
 
 @override final  bool? isSubscriptionSignedIn;
+/// Tickets of the current cycle that are paid: 0 after sign-in, 1 once
+/// the first payment is booked, 2 once the second month is charged,
+/// even before that ticket starts. Presumably what the server uses for
+/// the cheaper sixth month; the official client does not read it.
 @override final  int? counter;
 /// The saved payment card. Set right after sign-in when the server
 /// already knows a card for the customer (`newCard` then stays false in

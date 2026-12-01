@@ -441,6 +441,22 @@ void main() {
       expect(ticket.canBePaid, isFalse);
     });
 
+    test('SubscriptionDetails parses a running ticket with the next month charged', () {
+      final res = SubscriptionDetails.fromJson(fixture('subscriptions_details_renewed'));
+      expect(res.counter, 2);
+      final active = res.activeTicket!;
+      final pending = res.pendingTicket!;
+      expect(active.paymentType, 1);
+      // Created and charged by the server, already booked; nothing to pay.
+      expect(pending.paymentType, 2);
+      expect(pending.status, 3);
+      expect(pending.paymentStatus, 2);
+      expect(pending.canBePaid, isFalse);
+      expect(pending.canRemove, isFalse);
+      expect(pending.createdDate!.isBefore(active.endDate!), isTrue);
+      expect(pending.startDate, active.endDate!.add(const Duration(seconds: 1)));
+    });
+
     test('SubscriptionTicket defaults lines to empty', () {
       expect(SubscriptionTicket.fromJson(const {'ticketGuid': 'x'}).lines, isEmpty);
     });

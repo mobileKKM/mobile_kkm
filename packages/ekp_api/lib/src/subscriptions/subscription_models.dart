@@ -19,8 +19,9 @@ enum SubscriptionTicketKind {
 
 /// `activeTicket` / `pendingTicket` of `GET subscriptions/details`.
 ///
-/// Captured as `pendingTicket` only. A ticket paid for but starting
-/// tomorrow stays `pendingTicket` (`activeTicket` null). Seen in sequence:
+/// A ticket paid for but not yet started is `pendingTicket`; once it runs
+/// it is `activeTicket`, and both can be set at once (captured
+/// 2026-12-01). Seen in sequence for the first ticket of a cycle:
 ///
 /// | Moment | [status] | [paymentStatus] | [canBePaid] / [canRemove] |
 /// |---|---|---|---|
@@ -29,8 +30,14 @@ enum SubscriptionTicketKind {
 /// | payment booked | 3 | 2 | false / false |
 ///
 /// The middle row is why the official client hides "Zapłać" after a
-/// payment until a reload shows the booked state. The codes are kept as
-/// ints: only these values were seen.
+/// payment until a reload shows the booked state.
+///
+/// The following months need no user action: the server creates the next
+/// ticket a few days before the running one ends (seen once, about 3½
+/// days ahead), charges the saved card and lists it as `pendingTicket`
+/// already booked (3 / 2, false / false), starting right after the
+/// running ticket. The codes are kept as ints: only these values were
+/// seen.
 @freezed
 abstract class SubscriptionTicket with _$SubscriptionTicket {
   const factory SubscriptionTicket({
@@ -47,6 +54,11 @@ abstract class SubscriptionTicket with _$SubscriptionTicket {
     int? cityCardCode,
     int? status,
     int? paymentStatus,
+
+    /// How the ticket was paid: 1 for the first ticket of a cycle, paid
+    /// through tPay; 2 for a later month the server charged to the saved
+    /// card on its own. The history's `paymentDescription` does not tell
+    /// the two apart ("cykliczne obciążanie karty płatniczej" for both).
     int? paymentType,
 
     /// Ticket kind code (`ticketKindCode` elsewhere).
@@ -92,6 +104,11 @@ abstract class SubscriptionTicketLine with _$SubscriptionTicketLine {
 abstract class SubscriptionDetails with _$SubscriptionDetails {
   const factory SubscriptionDetails({
     bool? isSubscriptionSignedIn,
+
+    /// Tickets of the current cycle that are paid: 0 after sign-in, 1 once
+    /// the first payment is booked, 2 once the second month is charged,
+    /// even before that ticket starts. Presumably what the server uses for
+    /// the cheaper sixth month; the official client does not read it.
     int? counter,
 
     /// The saved payment card. Set right after sign-in when the server
